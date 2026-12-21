@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ARCADE HUB | 賽博龐克遊戲大廳</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Orbitron:wght@600;800;900&display=swap');
+
+        :root {
+            --cyan: #00f3ff;
+            --pink: #ff007f;
+            --purple: #9d4edd;
+            --bg-deep: #050510;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            background-color: var(--bg-deep);
+            color: #f8fafc;
+            font-family: 'Noto Sans TC', sans-serif;
+            overflow-x: hidden;
+        }
+
+        .font-cyber {
+            font-family: 'Orbitron', 'Noto Sans TC', sans-serif;
+        }
+
+        /* 動態賽博龐克格線背景 */
+        .cyber-bg {
+            position: fixed;
+            inset: 0;
+            z-index: -2;
+            background: radial-gradient(circle at 50% 0%, #1c0c36 0%, #090616 48%, #04040c 100%);
+        }
+
+        .cyber-grid {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            background-image:
+                linear-gradient(to right, rgba(0, 243, 255, 0.06) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 0, 127, 0.06) 1px, transparent 1px);
+            background-size: 48px 48px;
+            mask-image: linear-gradient(to bottom, rgba(0,0,0,0.9), rgba(0,0,0,0.25));
+            -webkit-mask-image: linear-gradient(to bottom, rgba(0,0,0,0.9), rgba(0,0,0,0.25));
+            animation: gridMove 24s linear infinite;
+            pointer-events: none;
+        }
+
+        @keyframes gridMove {
+            0% { background-position: 0 0; }
+            100% { background-position: 0 48px; }
+        }
+
+        /* 掃描線微紋理 */
+        .scanlines {
+            position: fixed;
+            inset: 0;
+            z-index: 40;
+            pointer-events: none;
+            background: linear-gradient(
+                to bottom,
+                rgba(255,255,255,0) 50%,
+                rgba(0,0,0,0.08) 50%
+            );
+            background-size: 100% 4px;
+        }
+
+        /* 霓虹文字光暈 */
+        .neon-cyan {
+            text-shadow: 0 0 10px rgba(0, 243, 255, 0.75), 0 0 24px rgba(0, 243, 255, 0.35);
+        }
+
+        .neon-pink {
+            text-shadow: 0 0 10px rgba(255, 0, 127, 0.75), 0 0 24px rgba(255, 0, 127, 0.35);
+        }
+
+        /* 玻璃擬態卡片 */
+        .glass-card {
+            background: rgba(15, 20, 42, 0.62);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(0, 243, 255, 0.22);
+            transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                        border-color 0.25s ease,
+                        box-shadow 0.25s ease;
+        }
+
+        .glass-card:hover {
+            transform: translateY(-6px);
+            border-color: rgba(0, 243, 255, 0.75);
+            box-shadow: 0 12px 32px rgba(0, 243, 255, 0.18), 0 0 18px rgba(255, 0, 127, 0.16);
+        }
+
+        .neon-btn-primary {
+            background: linear-gradient(135deg, rgba(0, 243, 255, 0.22), rgba(255, 0, 127, 0.28));
+            border: 1px solid rgba(0, 243, 255, 0.8);
+            box-shadow: 0 0 12px rgba(0, 243, 255, 0.25);
+            transition: all 0.2s ease;
+        }
+
+        .neon-btn-primary:hover {
+            background: linear-gradient(135deg, rgba(0, 243, 255, 0.42), rgba(255, 0, 127, 0.45));
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.55);
+            transform: translateY(-1px);
+        }
+
+        .icon-btn {
+            background: rgba(15, 23, 42, 0.75);
+            border: 1px solid rgba(148, 163, 184, 0.3);
+            transition: all 0.2s ease;
+        }
+
+        .icon-btn:hover {
+            border-color: #00f3ff;
+            color: #00f3ff;
+            box-shadow: 0 0 12px rgba(0, 243, 255, 0.35);
+        }
+
+        /* 摺疊區塊動畫 */
+        details[open] summary .chevron {
+            transform: rotate(180deg);
+        }
+
+        /* 捲軸美化 */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #070714;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(0, 243, 255, 0.35);
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 243, 255, 0.65);
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen">
+
+    <div class="cyber-bg"></div>
+    <div class="cyber-grid"></div>
+    <div class="scanlines"></div>
+
+    <!-- 頂部導覽列 -->
+    <header class="sticky top-0 z-30 border-b border-cyan-500/20 bg-slate-950/75 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3">
+            <!-- Logo -->
+            <div class="flex items-center gap-3 shrink-0">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500/30 to-pink-500/30 border border-cyan-400/70 flex items-center justify-center shadow-[0_0_15px_rgba(0,243,255,0.35)]">
+                    <svg class="w-6 h-6 text-cyan-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-cyber text-lg sm:text-2xl font-black tracking-wider text-white neon-cyan leading-none">
+                        ARCADE <span class="text-pink-400 neon-pink">HUB</span>
+                    </h1>
+                    <p class="text-[10px] sm:text-xs text-cyan-200/70 tracking-widest mt-0.5">賽博龐克遊戲大廳</p>
+                </div>
+            </div>
+
+            <!-- 搜尋列（桌面版） -->
+            <div class="hidden md:flex flex-1 max-w-md mx-4 relative">
+                <svg class="w-4 h-4 text-cyan-300/70 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+                </svg>
+                <input id="search-input" type="text" placeholder="搜尋遊戲名稱、標籤或說明..."
+                    class="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-900/80 border border-cyan-500/30 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-cyan-400 focus:shadow-[0_0_12px_rgba(0,243,255,0.25)] transition">
+            </div>
+
+            <!-- 操作按鈕群 -->
+            <div class="flex items-center gap-2 shrink-0">
+                <button id="btn-refresh" title="重新掃描 GitHub 倉庫" class="icon-btn p-2.5 rounded-xl text-slate-200 cursor-pointer flex items-center gap-1.5">
+                    <svg id="refresh-icon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                    </svg>
+                    <span class="hidden sm:inline text-xs font-bold">重新整理</span>
+                </button>
+                <button id="btn-open-settings" title="GitHub 倉庫設定" class="neon-btn-primary px-3 py-2.5 rounded-xl text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 cursor-pointer">
+                    <svg class="w-4 h-4 sm:w-5 sm:h-5 text-cyan-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                    <span>倉庫設定</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 手機版搜尋列 -->
+        <div class="md:hidden px-4 pb-3">
+            <div class="relative">
+                <svg class="w-4 h-4 text-cyan-300/70 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z"/>
+                </svg>
+                <input id="search-input-mobile" type="text" placeholder="搜尋遊戲名稱或標籤..."
+                    class="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-900/80 border border-cyan-500/30 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-cyan-400">
+            </div>
+        </div>
+    </header>
+
+    <!-- 主內容區 -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+
+        <!-- 狀態提示橫幅 -->
+        <div id="status-banner" class="mb-7 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border bg-slate-900/70 backdrop-blur-md border-cyan-400/35">
+            <div class="flex items-start gap-3">
+                <span id="status-dot" class="w-3 h-3 rounded-full bg-cyan-400 mt-1.5 shrink-0 shadow-[0_0_10px_#00f3ff]"></span>
+                <div>
+                    <p id="status-title" class="text-sm font-bold text-white">目前處於展示模式 (Demo Mode)</p>
+                    <p id="status-desc" class="text-xs text-slate-300 mt-0.5">點擊右上角「倉庫設定」連結你的 GitHub 倉庫，即可自動偵測並載入所有遊戲。</p>
+                </div>
+            </div>
+            <div id="status-badge" class="self-start sm:self-center shrink-0 text-[11px] font-cyber px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/40 text-cyan-200">
+                READY
+            </div>
+        </div>
+
+        <!-- 遊戲標題列與統計 -->
+        <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
+            <div>
+                <h2 class="text-2xl sm:text-3xl font-black text-white flex items-center gap-2.5">
+                    <span>精選遊戲庫</span>
+                    <span id="game-count" class="text-sm font-cyber font-bold px-2.5 py-0.5 rounded-lg bg-pink-500/20 border border-pink-400/50 text-pink-200">0</span>
+                </h2>
+                <p id="repo-indicator" class="text-xs text-slate-400 mt-1 font-cyber">SOURCE: LOCAL DEMO</p>
+            </div>
+        </div>
+
+        <!-- 遊戲卡片網格 -->
+        <div id="games-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- 由 JavaScript 動態生成 -->
+        </div>
+
+        <!-- 找不到搜尋結果提示 -->
+        <div id="empty-search" class="hidden text-center py-16 glass-card rounded-2xl">
+            <div class="text-4xl mb-3">🔍</div>
+            <p class="text-lg font-bold text-white">找不到符合的遊戲</p>
+            <p class="text-sm text-slate-400 mt-1">請試著清除搜尋關鍵字或重新整理遊戲庫。</p>
+        </div>
+
+        <!-- 如何新增遊戲？摺疊教學區塊 -->
+        <section class="mt-14">
+            <details class="glass-card rounded-2xl overflow-hidden group">
+                <summary class="px-5 sm:px-6 py-4 flex items-center justify-between cursor-pointer select-none hover:bg-white/5 transition">
+                    <div class="flex items-center gap-3">
+                        <span class="w-8 h-8 rounded-lg bg-pink-500/20 border border-pink-400/50 flex items-center justify-center text-pink-300 text-sm font-bold">?</span>
+                        <div>
+                            <h3 class="text-base sm:text-lg font-bold text-white">如何新增遊戲到這個大廳？</h3>
+                            <p class="text-xs text-slate-400">只需把檔案丟進 GitHub 的 <code class="text-cyan-300">games/</code> 資料夾，大廳就會自動偵測！</p>
+                        </div>
+                    </div>
+                    <svg class="chevron w-5 h-5 text-cyan-300 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                </summary>
+
+                <div class="px-5 sm:px-6 pb-6 pt-2 border-t border-white/10 grid grid-cols-1 lg:grid-cols-2 gap-6 text-sm">
+                    <!-- 目錄結構 -->
+                    <div>
+                        <h4 class="font-bold text-cyan-300 mb-2 flex items-center gap-2">
+                            <span>1. 建議的倉庫目錄結構</span>
+                        </h4>
+                        <div class="relative bg-slate-950/90 border border-cyan-500/25 rounded-xl p-4 font-mono text-xs sm:text-sm text-slate-200 leading-relaxed overflow-x-auto">
+<pre id="code-structure">你的GitHub倉庫/
+├── index.html             # ← 就是這個遊戲大廳首頁
+└── games/                 # ← 所有遊戲都放這裡
+    ├── neon-overdrive/    # ← 資料夾形式（推薦）
+    │   ├── index.html     # ← 遊戲主程式（必填）
+    │   └── meta.json      # ← 卡片資訊（選填）
+    └── space-shooter.html # ← 也可以直接放單一 HTML 檔</pre>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-2">
+                            小提醒：如果沒有提供 <code class="text-pink-300">meta.json</code>，首頁會自動將資料夾名稱（例如 <code class="text-cyan-300">neon-overdrive</code>）轉成 <code class="text-cyan-300">Neon Overdrive</code> 顯示。
+                        </p>
+                    </div>
+
+                    <!-- meta.json 範例 -->
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="font-bold text-pink-300">2. meta.json 範例（選填）</h4>
+                            <button id="btn-copy-meta" class="text-xs px-3 py-1 rounded-lg bg-pink-500/20 border border-pink-400/50 text-pink-200 hover:bg-pink-500/35 transition cursor-pointer">
+                                一鍵複製
+                            </button>
+                        </div>
+                        <div class="relative bg-slate-950/90 border border-pink-500/25 rounded-xl p-4 font-mono text-xs sm:text-sm text-cyan-100 leading-relaxed overflow-x-auto">
+<pre id="code-meta">{
+  "title": "霓虹極速 Neon Overdrive",
+  "description": "賽博龐克夜間飆車，閃避車流並使用氮氣衝刺！",
+  "tag": "賽車競速",
+  "icon": "🏎️",
+  "color": "#00f3ff"
+}</pre>
+                        </div>
+                        <p id="copy-toast" class="text-xs text-emerald-300 mt-2 hidden">✓ 已複製到剪貼簿！</p>
+                    </div>
+                </div>
+            </details>
+        </section>
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="border-t border-white/10 py-5 text-center text-xs text-slate-500">
+        <p>ARCADE HUB • 自動化 GitHub Pages 網頁遊戲大廳</p>
+    </footer>
+
+    <!-- GitHub 倉庫設定 Modal -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
+        <div class="w-full max-w-md glass-card rounded-3xl p-6 sm:p-7 border border-cyan-400/50 shadow-[0_0_40px_rgba(0,243,255,0.22)]">
+            <div class="flex items-center justify-between mb-5">
+                <div>
+                    <h3 class="text-xl font-black text-white neon-cyan">GitHub 倉庫設定</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">輸入公開倉庫資訊以自動掃描遊戲</p>
+                </div>
+                <button id="btn-close-settings" class="w-9 h-9 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 flex items-center justify-center cursor-pointer">
+                    ✕
+                </button>
+            </div>
+
+            <form id="settings-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-cyan-200 mb-1.5">GitHub 使用者名稱 (Username)</label>
+                    <input id="input-user" type="text" placeholder="例如：octocat"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-cyan-200 mb-1.5">倉庫名稱 (Repository)</label>
+                    <input id="input-repo" type="text" placeholder="例如：my-arcade-games"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-cyan-200 mb-1.5">遊戲資料夾路徑</label>
+                        <input id="input-folder" type="text" value="games" placeholder="games"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-cyan-200 mb-1.5">分支名稱 (Branch)</label>
+                        <input id="input-branch" type="text" value="main" placeholder="main"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700 text-sm text-white focus:outline-none focus:border-cyan-400">
+                    </div>
+                </div>
+
+                <div class="pt-2 flex flex-col gap-2.5">
+                    <button type="submit" class="neon-btn-primary w-full py-3 rounded-xl text-sm font-black text-white tracking-wider cursor-pointer">
+                        儲存並掃描遊戲
+                    </button>
+                    <button type="button" id="btn-clear-settings" class="w-full py-2.5 rounded-xl text-xs font-bold text-slate-400 hover:text-pink-300 bg-slate-900/60 border border-white/10 transition cursor-pointer">
+                        清除設定（返回展示模式）
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 內嵌遊戲遊玩視窗 (Overlay) -->
+    <div id="player-overlay" class="hidden fixed inset-0 z-50 flex flex-col bg-slate-950">
+        <!-- 遊玩頂部工具列 -->
+        <div class="h-14 px-3 sm:px-5 bg-slate-950/95 border-b border-cyan-500/35 flex items-center justify-between gap-3 shrink-0">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <span id="player-icon" class="text-xl shrink-0">🎮</span>
+                <h3 id="player-title" class="text-sm sm:text-base font-bold text-white truncate">載入中...</h3>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button id="btn-fullscreen" class="icon-btn px-3 py-1.5 rounded-lg text-xs font-bold text-cyan-200 flex items-center gap-1.5 cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+                    </svg>
+                    <span class="hidden sm:inline">全螢幕</span>
+                </button>
+                <a id="player-newtab" href="#" target="_blank" rel="noopener noreferrer" class="icon-btn px-3 py-1.5 rounded-lg text-xs font-bold text-pink-200 flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                    </svg>
+                    <span class="hidden sm:inline">新分頁</span>
+                </a>
+                <button id="btn-close-player" class="neon-btn-primary px-3 py-1.5 rounded-lg text-xs font-bold text-white cursor-pointer">
+                    返回大廳
+                </button>
+            </div>
+        </div>
+        <!-- 遊戲 iframe -->
+        <div class="flex-1 relative bg-black">
+            <iframe id="player-iframe" src="" class="w-full h-full border-0" allow="fullscreen; autoplay"></iframe>
+        </div>
+    </div>
+
+    <script>
+    (function () {
+        'use strict';
+
+        const STORAGE_KEY = 'arcade_hub_github_config_v1';
+
+        // 預設霓虹色盤與圖示（未提供 meta.json 時使用）
+        const DEFAULT_COLORS = ['#00f3ff', '#ff007f', '#9d4edd', '#f59e0b', '#10b981', '#3b82f6'];
+        const DEFAULT_ICONS = ['🕹️', '🚀', '⚡', '👾', '🎯', '🏁'];
+
+        // Demo 模式預設遊戲清單
+        const DEMO_GAMES = [
+            {
+                id: 'demo-neon-overdrive',
+                title: '霓虹極速 Neon Overdrive',
+                description: '賽博龐克夜間飆車！閃避車流、收集金幣與護盾，按下氮氣衝向極限速度。',
+                tag: '賽車競速',
+                icon: '🏎️',
+                color: '#00f3ff',
+                url: './games/neon-overdrive/index.html',
+                isDemo: true
+            },
+            {
+                id: 'demo-slot-2',
+                title: '待新增遊戲插槽 #02',
+                description: '只要在你的 GitHub 倉庫 games/ 資料夾放入新的遊戲，重新整理後就會自動出現在這裡！',
+                tag: '自動擴充',
+                icon: '👾',
+                color: '#ff007f',
+                url: null,
+                isPlaceholder: true
+            },
+            {
+                id: 'demo-slot-3',
+                title: '待新增遊戲插槽 #03',
+                description: '支援「資料夾/index.html」或單一「.html」檔案，也可加上 meta.json 自訂卡片樣式。',
+                tag: '即將推出',
+                icon: '🚀',
+                color: '#9d4edd',
+                url: null,
+                isPlaceholder: true
+            }
+        ];
+
+        // 狀態
+        let config = null;
+        let allGames = [];
+        let searchQuery = '';
+
+        // DOM 元素
+        const gamesGrid = document.getElementById('games-grid');
+        const emptySearch = document.getElementById('empty-search');
+        const gameCount = document.getElementById('game-count');
+        const repoIndicator = document.getElementById('repo-indicator');
+
+        const statusBanner = document.getElementById('status-banner');
+        const statusDot = document.getElementById('status-dot');
+        const statusTitle = document.getElementById('status-title');
+        const statusDesc = document.getElementById('status-desc');
+        const statusBadge = document.getElementById('status-badge');
+
+        const searchInput = document.getElementById('search-input');
+        const searchInputMobile = document.getElementById('search-input-mobile');
+        const btnRefresh = document.getElementById('btn-refresh');
+        const refreshIcon = document.getElementById('refresh-icon');
+
+        const settingsModal = document.getElementById('settings-modal');
+        const settingsForm = document.getElementById('settings-form');
+        const inputUser = document.getElementById('input-user');
+        const inputRepo = document.getElementById('input-repo');
+        const inputFolder = document.getElementById('input-folder');
+        const inputBranch = document.getElementById('input-branch');
+
+        const playerOverlay = document.getElementById('player-overlay');
+        const playerIframe = document.getElementById('player-iframe');
+        const playerTitle = document.getElementById('player-title');
+        const playerIcon = document.getElementById('player-icon');
+        const playerNewtab = document.getElementById('player-newtab');
+
+        // 工具：將 kebab-case 或 snake_case 檔名轉為標題
+        function formatTitle(name) {
+            return name
+                .replace(/\.html?$/i, '')
+                .replace(/[-_]+/g, ' ')
+                .replace(/\b\w/g, (c) => c.toUpperCase());
+        }
+
+        // 工具：更新上方狀態橫幅
+        function setStatus(type, title, desc, badge) {
+            const styles = {
+                demo: {
+                    border: 'border-cyan-400/35',
+                    dot: 'bg-cyan-400 shadow-[0_0_10px_#00f3ff]',
+                    badge: 'bg-cyan-500/15 border-cyan-400/40 text-cyan-200'
+                },
+                loading: {
+                    border: 'border-amber-400/40',
+                    dot: 'bg-amber-400 shadow-[0_0_10px_#f59e0b] animate-pulse',
+                    badge: 'bg-amber-500/15 border-amber-400/40 text-amber-200'
+                },
+                ok: {
+                    border: 'border-emerald-400/40',
+                    dot: 'bg-emerald-400 shadow-[0_0_10px_#10b981]',
+                    badge: 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200'
+                },
+                error: {
+                    border: 'border-pink-500/60',
+                    dot: 'bg-pink-500 shadow-[0_0_10px_#ff007f]',
+                    badge: 'bg-pink-500/20 border-pink-400/60 text-pink-200'
+                }
+            };
+            const s = styles[type] || styles.demo;
+            statusBanner.className = `mb-7 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border bg-slate-900/70 backdrop-blur-md ${s.border}`;
+            statusDot.className = `w-3 h-3 rounded-full mt-1.5 shrink-0 ${s.dot}`;
+            statusBadge.className = `self-start sm:self-center shrink-0 text-[11px] font-cyber px-3 py-1 rounded-full border ${s.badge}`;
+            statusTitle.textContent = title;
+            statusDesc.textContent = desc;
+            statusBadge.textContent = badge;
+        }
+
+        // 工具：偵測是否部署在 *.github.io 上
+        function detectFromLocation() {
+            const host = window.location.hostname;
+            if (!host.endsWith('.github.io')) return null;
+
+            const user = host.replace('.github.io', '');
+            const pathParts = window.location.pathname.split('/').filter(Boolean);
+            const repo = pathParts.length > 0 ? pathParts[0] : `${user}.github.io`;
+            return { user, repo, folder: 'games', branch: 'main', autoDetected: true };
+        }
+
+        // 讀取設定
+        function loadConfig() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) return JSON.parse(raw);
+            } catch (e) {}
+            return detectFromLocation();
+        }
+
+        // 組合遊戲可遊玩 URL（若部署在同一個 github.io 則優先使用相對路徑）
+        function buildGameUrl(cfg, entryPath, isDir) {
+            const cleanFolder = cfg.folder.replace(/^\/+|\/+$/g, '');
+            const filePart = isDir ? `${entryPath}/index.html` : entryPath;
+            const host = window.location.hostname;
+            const samePagesSite = host.toLowerCase() === `${cfg.user}.github.io`.toLowerCase();
+
+            if (samePagesSite) {
+                return `./${cleanFolder}/${filePart}`;
+            }
+            return `https://${cfg.user}.github.io/${cfg.repo}/${cleanFolder}/${filePart}`;
+        }
+
+        // 掃描 GitHub 倉庫
+        async function scanRepository(cfg) {
+            if (!cfg || !cfg.user || !cfg.repo) {
+                allGames = DEMO_GAMES;
+                repoIndicator.textContent = 'SOURCE: LOCAL DEMO';
+                setStatus(
+                    'demo',
+                    '目前處於展示模式 (Demo Mode)',
+                    '點擊右上角「倉庫設定」連結你的 GitHub 倉庫，即可自動偵測並載入所有遊戲。',
+                    'DEMO'
+                );
+                renderGames();
+                return;
+            }
+
+            const folder = (cfg.folder || 'games').replace(/^\/+|\/+$/g, '');
+            const branch = cfg.branch || 'main';
+            const apiUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.user)}/${encodeURIComponent(cfg.repo)}/contents/${folder}?ref=${encodeURIComponent(branch)}`;
+
+            refreshIcon.classList.add('animate-spin');
+            repoIndicator.textContent = `SOURCE: ${cfg.user}/${cfg.repo}/${folder} (${branch})`;
+            setStatus(
+                'loading',
+                '正在掃描 GitHub 倉庫...',
+                `讀取 ${cfg.user}/${cfg.repo} 的 ${folder}/ 資料夾內容中，請稍候。`,
+                'SYNCING'
+            );
+
+            try {
+                const res = await fetch(apiUrl, {
+                    headers: { 'Accept': 'application/vnd.github.v3+json' }
+                });
+
+                if (res.status === 404) {
+                    throw new Error(`找不到倉庫「${cfg.user}/${cfg.repo}」或資料夾「${folder}/」（HTTP 404）。請確認名稱、分支是否為公開倉庫。`);
+                }
+                if (res.status === 403) {
+                    const remain = res.headers.get('X-RateLimit-Remaining');
+                    if (remain === '0') {
+                        throw new Error('已達到 GitHub API 匿名請求速率限制，請稍後再試或改用展示模式。');
+                    }
+                    throw new Error('GitHub API 存取被拒絕（HTTP 403），請確認該倉庫為 Public 公開狀態。');
+                }
+                if (!res.ok) {
+                    throw new Error(`GitHub API 回應錯誤（HTTP ${res.status}）。`);
+                }
+
+                const data = await res.json();
+                if (!Array.isArray(data)) {
+                    throw new Error(`指定的路徑「${folder}」不是一個資料夾。`);
+                }
+
+                // 篩選子資料夾與獨立 .html 檔案
+                const entries = data.filter(item =>
+                    item.type === 'dir' ||
+                    (item.type === 'file' && /\.html?$/i.test(item.name))
+                );
+
+                if (entries.length === 0) {
+                    allGames = [];
+                    setStatus(
+                        'ok',
+                        '連線成功，但尚未發現遊戲檔案',
+                        `已在 ${cfg.user}/${cfg.repo}/${folder} 完成掃描。放入子資料夾/index.html 或 .html 檔案後按「重新整理」即可顯示！`,
+                        '0 GAMES'
+                    );
+                    renderGames();
+                    return;
+                }
+
+                // 並行讀取各資料夾的 meta.json（若有）
+                const loaded = await Promise.all(entries.map(async (item, idx) => {
+                    const isDir = item.type === 'dir';
+                    const defaultColor = DEFAULT_COLORS[idx % DEFAULT_COLORS.length];
+                    const defaultIcon = DEFAULT_ICONS[idx % DEFAULT_ICONS.length];
+
+                    let meta = {
+                        title: formatTitle(item.name),
+                        description: isDir
+                            ? `來自 games/${item.name}/ 的網頁遊戲，點擊開始立即遊玩！`
+                            : `獨立 HTML 網頁遊戲 (${item.name})，點擊開始立即遊玩！`,
+                        tag: isDir ? '街機遊戲' : '單檔遊戲',
+                        icon: defaultIcon,
+                        color: defaultColor
+                    };
+
+                    if (isDir) {
+                        try {
+                            const rawMetaUrl = `https://raw.githubusercontent.com/${encodeURIComponent(cfg.user)}/${encodeURIComponent(cfg.repo)}/${encodeURIComponent(branch)}/${folder}/${encodeURIComponent(item.name)}/meta.json`;
+                            const metaRes = await fetch(rawMetaUrl);
+                            if (metaRes.ok) {
+                                const parsed = await metaRes.json();
+                                meta = { ...meta, ...parsed };
+                            }
+                        } catch (e) {
+                            // 沒有 meta.json 時靜默使用預設值
+                        }
+                    }
+
+                    return {
+                        id: item.sha || item.name,
+                        title: meta.title,
+                        description: meta.description,
+                        tag: meta.tag,
+                        icon: meta.icon,
+                        color: meta.color,
+                        url: buildGameUrl(cfg, item.name, isDir),
+                        isPlaceholder: false
+                    };
+                }));
+
+                allGames = loaded;
+                setStatus(
+                    'ok',
+                    `成功載入 ${loaded.length} 款遊戲！`,
+                    `已與 ${cfg.user}/${cfg.repo}/${folder} 同步完成。新增遊戲到 GitHub 後只需點擊「重新整理」。`,
+                    'ONLINE'
+                );
+                renderGames();
+            } catch (err) {
+                console.error('掃描失敗:', err);
+                allGames = DEMO_GAMES;
+                setStatus(
+                    'error',
+                    '無法連線至 GitHub 倉庫（已切換為展示模式）',
+                    err.message || '網路異常或設定有誤，請檢查倉庫設定後重試。',
+                    'FALLBACK'
+                );
+                renderGames();
+            } finally {
+                refreshIcon.classList.remove('animate-spin');
+            }
+        }
+
+        // 渲染遊戲卡片
+        function renderGames() {
+            const q = searchQuery.trim().toLowerCase();
+            const filtered = allGames.filter(g => {
+                if (!q) return true;
+                return (
+                    (g.title || '').toLowerCase().includes(q) ||
+                    (g.description || '').toLowerCase().includes(q) ||
+                    (g.tag || '').toLowerCase().includes(q)
+                );
+            });
+
+            gameCount.textContent = filtered.length;
+            gamesGrid.innerHTML = '';
+
+            if (filtered.length === 0) {
+                emptySearch.classList.remove('hidden');
+                return;
+            }
+            emptySearch.classList.add('hidden');
+
+            filtered.forEach(game => {
+                const accent = game.color || '#00f3ff';
+                const card = document.createElement('article');
+                card.className = 'glass-card rounded-2xl overflow-hidden flex flex-col';
+
+                const actionsHtml = game.isPlaceholder
+                    ? `<button data-open-settings="1" class="w-full py-2.5 rounded-xl text-xs sm:text-sm font-bold text-slate-200 bg-slate-800/80 border border-white/15 hover:border-cyan-400/60 hover:text-cyan-200 transition cursor-pointer">
+                           前往設定 GitHub 倉庫
+                       </button>`
+                    : `<div class="flex gap-2.5">
+                           <button data-play-id="${game.id}" class="neon-btn-primary flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-black text-white tracking-wider cursor-pointer">
+                               開始遊玩
+                           </button>
+                           <a href="${game.url}" target="_blank" rel="noopener noreferrer" title="在新分頁開啟"
+                              class="icon-btn px-3.5 py-2.5 rounded-xl text-slate-200 flex items-center justify-center">
+                               <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                   <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                               </svg>
+                           </a>
+                       </div>`;
+
+                card.innerHTML = `
+                    <div class="relative h-32 p-5 flex items-center justify-between overflow-hidden"
+                         style="background: radial-gradient(circle at 20% 20%, ${accent}38 0%, rgba(10, 12, 28, 0.92) 75%); border-bottom: 1px solid ${accent}44;">
+                        <div class="text-5xl drop-shadow-[0_0_14px_rgba(255,255,255,0.35)] select-none">${game.icon || '🎮'}</div>
+                        <span class="text-[11px] font-bold px-2.5 py-1 rounded-full border backdrop-blur-sm"
+                              style="color: ${accent}; border-color: ${accent}66; background: ${accent}18;">
+                            ${game.tag || '遊戲'}
+                        </span>
+                    </div>
+                    <div class="p-5 flex-1 flex flex-col">
+                        <h3 class="text-lg font-black text-white mb-1.5 line-clamp-1">${game.title}</h3>
+                        <p class="text-xs sm:text-sm text-slate-300/90 leading-relaxed mb-5 flex-1 line-clamp-3">${game.description || ''}</p>
+                        ${actionsHtml}
+                    </div>
+                `;
+
+                gamesGrid.appendChild(card);
+            });
+
+            // 綁定卡片內按鈕
+            gamesGrid.querySelectorAll('[data-play-id]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const g = allGames.find(item => item.id === btn.dataset.playId);
+                    if (g && g.url) openPlayer(g);
+                });
+            });
+
+            gamesGrid.querySelectorAll('[data-open-settings]').forEach(btn => {
+                btn.addEventListener('click', openSettingsModal);
+            });
+        }
+
+        // 開啟 / 關閉內嵌遊玩視窗
+        function openPlayer(game) {
+            playerTitle.textContent = game.title;
+            playerIcon.textContent = game.icon || '🎮';
+            playerNewtab.href = game.url;
+            playerIframe.src = game.url;
+            playerOverlay.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closePlayer() {
+            if (document.fullscreenElement) {
+                document.exitFullscreen().catch(() => {});
+            }
+            playerOverlay.classList.add('hidden');
+            playerIframe.src = '';
+            document.body.style.overflow = '';
+        }
+
+        // 設定 Modal 操作
+        function openSettingsModal() {
+            const current = config || detectFromLocation() || { user: '', repo: '', folder: 'games', branch: 'main' };
+            inputUser.value = current.user || '';
+            inputRepo.value = current.repo || '';
+            inputFolder.value = current.folder || 'games';
+            inputBranch.value = current.branch || 'main';
+            settingsModal.classList.remove('hidden');
+        }
+
+        function closeSettingsModal() {
+            settingsModal.classList.add('hidden');
+        }
+
+        // 事件監聽
+        document.getElementById('btn-open-settings').addEventListener('click', openSettingsModal);
+        document.getElementById('btn-close-settings').addEventListener('click', closeSettingsModal);
+        settingsModal.addEventListener('click', (e) => {
+            if (e.target === settingsModal) closeSettingsModal();
+        });
+
+        settingsForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const user = inputUser.value.trim();
+            const repo = inputRepo.value.trim();
+            const folder = inputFolder.value.trim() || 'games';
+            const branch = inputBranch.value.trim() || 'main';
+
+            if (!user || !repo) {
+                config = null;
+                localStorage.removeItem(STORAGE_KEY);
+            } else {
+                config = { user, repo, folder, branch };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+            }
+            closeSettingsModal();
+            scanRepository(config);
+        });
+
+        document.getElementById('btn-clear-settings').addEventListener('click', () => {
+            config = null;
+            localStorage.removeItem(STORAGE_KEY);
+            closeSettingsModal();
+            scanRepository(null);
+        });
+
+        btnRefresh.addEventListener('click', () => scanRepository(config));
+
+        function handleSearch(val) {
+            searchQuery = val;
+            searchInput.value = val;
+            searchInputMobile.value = val;
+            renderGames();
+        }
+        searchInput.addEventListener('input', (e) => handleSearch(e.target.value));
+        searchInputMobile.addEventListener('input', (e) => handleSearch(e.target.value));
+
+        document.getElementById('btn-close-player').addEventListener('click', closePlayer);
+        document.getElementById('btn-fullscreen').addEventListener('click', () => {
+            if (!document.fullscreenElement) {
+                playerOverlay.requestFullscreen?.().catch(() => {});
+            } else {
+                document.exitFullscreen?.().catch(() => {});
+            }
+        });
+
+        // 一鍵複製 meta.json
+        document.getElementById('btn-copy-meta').addEventListener('click', () => {
+            const text = document.getElementById('code-meta').innerText;
+            const toast = document.getElementById('copy-toast');
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                toast.classList.remove('hidden');
+                setTimeout(() => toast.classList.add('hidden'), 2200);
+            } catch (err) {}
+            document.body.removeChild(textarea);
+        });
+
+        // ESC 關閉視窗
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                if (!playerOverlay.classList.contains('hidden')) closePlayer();
+                else if (!settingsModal.classList.contains('hidden')) closeSettingsModal();
+            }
+        });
+
+        // 初始化
+        window.onload = function () {
+            config = loadConfig();
+            scanRepository(config);
+        };
+    })();
+    </script>
+</body>
+</html>
